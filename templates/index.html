@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screenshot to Tasks</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #080810;
+      color: #e4e2f0;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    .container { max-width: 700px; margin: 0 auto; }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #f97316, #ec4899);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: #5a566e;
+      margin-bottom: 32px;
+      font-size: 14px;
+    }
+
+    /* ── Upload area ── */
+    .upload-area {
+      border: 2px dashed #2a2a40;
+      border-radius: 16px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #0f0f1c;
+      position: relative;
+    }
+
+    .upload-area:hover  { border-color: #f97316; background: #160f0a; }
+    .upload-area.active { border-color: #f97316; background: #160f0a; }
+
+    .upload-icon  { font-size: 3rem; margin-bottom: 12px; }
+
+    .upload-text  {
+      font-size: 15px;
+      font-weight: 600;
+      color: #8e8aa8;
+      margin-bottom: 6px;
+    }
+
+    .upload-hint { font-size: 12px; color: #3d3a55; }
+
+    #fileInput {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── Preview ── */
+    #preview {
+      display: none;
+      margin-top: 16px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #2a2a40;
+    }
+
+    #preview img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: contain;
+      background: #0f0f1c;
+    }
+
+    /* ── Button ── */
+    button {
+      margin-top: 16px;
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #f97316, #ec4899);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    button:hover    { opacity: 0.9; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .status {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #f97316;
+      min-height: 20px;
+      text-align: center;
+    }
+
+    /* ── Results ── */
+    .result-box {
+      display: none;
+      margin-top: 24px;
+      background: #0f0f1c;
+      border: 1px solid #2a2a40;
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .result-source {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #f97316;
+      margin-bottom: 16px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #1c1c2e;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .task-item:last-child { border-bottom: none; }
+
+    .task-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: rgba(249,115,22,0.15);
+      border: 1px solid rgba(249,115,22,0.3);
+      color: #f97316;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ── History ── */
+    hr { border: none; border-top: 1px solid #1c1c2e; margin: 32px 0; }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #3d3a55;
+      margin-bottom: 16px;
+    }
+
+    .history-card {
+      background: #0f0f1c;
+      border: 1px solid #1c1c2e;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 10px;
+    }
+
+    .history-source {
+      font-size: 12px;
+      font-weight: 600;
+      color: #f97316;
+      margin-bottom: 8px;
+    }
+
+    .history-tasks {
+      font-size: 13px;
+      color: #8e8aa8;
+      white-space: pre-line;
+      line-height: 1.7;
+    }
+
+    .history-date {
+      font-size: 11px;
+      color: #2a2a40;
+      margin-top: 8px;
+    }
+
+    .empty {
+      text-align: center;
+      color: #3d3a55;
+      font-size: 14px;
+      padding: 32px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Screenshot to Tasks ⚡</h1>
+    <p class="subtitle">Upload any screenshot — AI extracts every action item instantly</p>
+
+    <!-- Upload area -->
+    <div class="upload-area" id="uploadArea">
+      <input type="file" id="fileInput" accept="image/*" onchange="handleFile(event)">
+      <div class="upload-icon">📸</div>
+      <div class="upload-text">Click to upload or drag and drop</div>
+      <div class="upload-hint">PNG, JPG, WEBP supported</div>
+    </div>
+
+    <!-- Image preview -->
+    <div id="preview">
+      <img id="previewImg" src="" alt="Preview">
+    </div>
+
+    <button id="extractBtn" onclick="extractTasks()" disabled>
+      Extract Tasks with AI
+    </button>
+    <div class="status" id="status"></div>
+
+    <!-- Results -->
+    <div class="result-box" id="resultBox">
+      <div class="result-source" id="resultSource"></div>
+      <div id="taskList"></div>
+    </div>
+
+    <hr>
+    <div class="section-title">Past Extractions</div>
+    <div id="historyList"></div>
+  </div>
+
+  <script>
+    let selectedFile = null;
+
+    window.onload = loadHistory;
+
+    function handleFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      selectedFile = file;
+
+      // Show image preview
+      const reader    = new FileReader();
+      reader.onload   = e => {
+        document.getElementById("previewImg").src = e.target.result;
+        document.getElementById("preview").style.display = "block";
+      };
+      reader.readAsDataURL(file);
+
+      // Enable extract button
+      document.getElementById("extractBtn").disabled = false;
+      document.getElementById("uploadArea").classList.add("active");
+      document.getElementById("status").textContent = `Selected: ${file.name}`;
+    }
+
+    async function extractTasks() {
+      if (!selectedFile) return;
+
+      const btn    = document.getElementById("extractBtn");
+      const status = document.getElementById("status");
+
+      btn.disabled    = true;
+      btn.textContent = "AI is analysing...";
+      status.textContent = "Reading image and extracting tasks...";
+
+      // Build FormData to send the file
+      const formData = new FormData();
+      formData.append("image", selectedFile);
+
+      try {
+        const response = await fetch("/extract", {
+          method: "POST",
+          body: formData   // No Content-Type header needed for FormData
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          // Show results
+          document.getElementById("resultSource").textContent = `📷 ${data.source}`;
+          document.getElementById("taskList").innerHTML = data.tasks.map((task, i) => `
+            <div class="task-item">
+              <div class="task-num">${i + 1}</div>
+              <div>${task}</div>
+            </div>
+          `).join("");
+          document.getElementById("resultBox").style.display = "block";
+          status.textContent = `${data.tasks.length} tasks extracted!`;
+          loadHistory();
+        } else {
+          status.textContent = "Something went wrong. Try again.";
+        }
+      } catch (error) {
+        status.textContent = "Error connecting to server.";
+      }
+
+      btn.disabled    = false;
+      btn.textContent = "Extract Tasks with AI";
+    }
+
+    async function loadHistory() {
+      const response = await fetch("/history");
+      const items    = await response.json();
+      const list     = document.getElementById("historyList");
+
+      if (items.length === 0) {
+        list.innerHTML = '<div class="empty">No extractions yet — upload your first screenshot!</div>';
+        return;
+      }
+
+      list.innerHTML = items.map(item => `
+        <div class="history-card">
+          <div class="history-source">📷 ${item.source}</div>
+          <div class="history-tasks">${item.tasks}</div>
+          <div class="history-date">${new Date(item.created_at).toLocaleString()}</div>
+        </div>
+      `).join("");
+    }
+  </script>
+</body>
+</html>
